@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Game Quiz by: Arul Gantenk</title>
+
+    <!-- ===== FIREBASE SDK (Ringan) ===== -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-database-compat.js">
+    </script>
+
+    <style>
+        /* ============================================================
+               GLOBAL RESET & BASE
+            ============================================================ */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.06);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            --radius: 28px;
+            --radius-sm: 16px;
+            --transition: 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --neon: 0 0 18px rgba(0, 200, 255, 0.35), 0 0 60px rgba(0, 200, 255, 0.08);
+            --bg-start: #0b0e1a;
+            --bg-end: #141b2b;
+        }
+
+        html,
+        body {
+            height: 100%;
+            font-family: var(--font);
+            background: linear-gradient(145deg, var(--bg-start), var(--bg-end));
+            color: #f0f4ff;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            background-attachment: fixed;
+        }
+
+        /* ============================================================
+               SCROLLBAR
+            ============================================================ */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 180, 255, 0.3);
+            border-radius: 12px;
+        }
+
+        /* ============================================================
+               GLASS CARD
+            ============================================================ */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px) saturate(1.3);
+            -webkit-backdrop-filter: blur(28px) saturate(1.3);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: var(--radius);
+            padding: 32px 30px;
+            width: 100%;
+            max-width: 780px;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.02), transparent 70%);
+            pointer-events: none;
+        }
+
+        /* ============================================================
+               UTILITY
+            ============================================================ */
+        .hidden {
+            display: none !important;
+        }
+
+        .fade-enter {
+            animation: fadeSlideIn 0.5s ease forwards;
+        }
+        @keyframes fadeSlideIn {
+            0% {
+                opacity: 0;
+                transform: translateY(28px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide-out {
+            animation: slideOut 0.3s ease forwards;
+        }
+        @keyframes slideOut {
+            0% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+        }
+
+        .slide-in {
+            animation: slideIn 0.35s ease forwards;
+        }
+        @keyframes slideIn {
+            0% {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* ============================================================
+               BUTTONS
+            ============================================================ */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 34px;
+            border: none;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 1rem;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            transition: var(--transition);
+            background: linear-gradient(135deg, #00b4ff, #0070e0);
+            color: #fff;
+            box-shadow: 0 4px 20px rgba(0, 150, 255, 0.25);
+            position: relative;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: scale(0.96);
+            filter: grayscale(0.4);
+        }
+
+        .btn:not(:disabled):hover {
+            transform: translateY(-3px) scale(1.01);
+            box-shadow: 0 10px 36px rgba(0, 150, 255, 0.45);
+        }
+
+        .btn:not(:disabled):active {
+            transform: scale(0.96);
+        }
+
+        /* Ripple */
+        .btn .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(0);
+            animation: rippleAnim 0.6s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes rippleAnim {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            color: #d0e4ff;
+        }
+        .btn-secondary:not(:disabled):hover {
+            background: rgba(255, 255, 255, 0.14);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #00d47a, #00a85a);
+            box-shadow: 0 4px 20px rgba(0, 200, 100, 0.3);
+        }
+        .btn-success:not(:disabled):hover {
+            box-shadow: 0 10px 36px rgba(0, 200, 100, 0.45);
+        }
+
+        .btn-glow {
+            box-shadow: var(--neon);
+        }
+
+        /* ============================================================
+               FORM ELEMENTS
+            ============================================================ */
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            font-size: 0.92rem;
+            letter-spacing: 0.4px;
+            color: #b0c8f0;
+            margin-bottom: 6px;
+        }
+
+        .form-group label .required {
+            color: #ff6b7a;
+            margin-left: 3px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            background: rgba(255, 255, 255, 0.04);
+            color: #f0f4ff;
+            font-size: 1rem;
+            transition: var(--transition);
+            outline: none;
+            backdrop-filter: blur(4px);
+            font-family: var(--font);
+        }
+
+        .form-control:focus {
+            border-color: rgba(0, 180, 255, 0.5);
+            box-shadow: 0 0 0 4px rgba(0, 150, 255, 0.12);
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.25);
+        }
+
+        .form-control.error {
+            border-color: #ff5a6e;
+            box-shadow: 0 0 0 4px rgba(255, 80, 100, 0.12);
+        }
+
+        /* ============================================================
+               TYPOGRAPHY
+            ============================================================ */
+        .title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 30%, #7fc8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.95rem;
+            font-weight: 400;
+            margin-bottom: 28px;
+            border-left: 3px solid rgba(0, 180, 255, 0.3);
+            padding-left: 16px;
+        }
+
+        .credit {
+            text-align: center;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.2);
+            margin-top: 24px;
+            letter-spacing: 1px;
+        }
+
+        /* ============================================================
+               PROGRESS BAR
+            ============================================================ */
+        .progress-wrap {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 18px 0 22px 0;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00b4ff, #7fdbff);
+            border-radius: 12px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 18px rgba(0, 180, 255, 0.25);
+        }
+
+        .quiz-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.55);
+            margin-top: 6px;
+            font-weight: 400;
+        }
+
+        /* ============================================================
+               QUIZ OPTIONS
+            ============================================================ */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 18px 0 22px 0;
+        }
+
+        @media (max-width: 500px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .title {
+                font-size: 1.6rem;
+            }
+            .glass {
+                padding: 22px 16px;
+            }
+        }
+
+        .opt {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.02);
+            cursor: pointer;
+            transition: var(--transition);
+            backdrop-filter: blur(4px);
+            font-weight: 450;
+        }
+
+        .opt:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.12);
+            transform: scale(1.01);
+        }
+
+        .opt.selected {
+            border-color: rgba(0, 180, 255, 0.5);
+            background: rgba(0, 150, 255, 0.10);
+            box-shadow: 0 0 0 3px rgba(0, 150, 255, 0.08);
+        }
+
+        .opt .letter {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5);
+            flex-shrink: 0;
+            transition: var(--transition);
+        }
+
+        .opt.selected .letter {
+            background: rgba(0, 180, 255, 0.2);
+            color: #7fc8ff;
+        }
+
+        .opt .opt-text {
+            flex: 1;
+            font-size: 0.95rem;
+        }
+
+        /* ============================================================
+               ESSAY
+            ============================================================ */
+        .essay-area {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+            color: #f0f4ff;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 80px;
+            font-family: var(--font);
+            transition: var(--transition);
+            outline: none;
+            backdrop-filter: blur(4px);
+        }
+
+        .essay-area:focus {
+            border-color: rgba(0, 180, 255, 0.4);
+            box-shadow: 0 0 0 4px rgba(0, 150, 255, 0.08);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        /* ============================================================
+               NAV QUIZ
+            ============================================================ */
+        .quiz-nav {
+            display: flex;
+            justify-content: space-between;
+            gap: 14px;
+            margin-top: 22px;
+            flex-wrap: wrap;
+        }
+
+        .quiz-nav .btn {
+            flex: 1;
+            min-width: 100px;
+        }
+
+        /* ============================================================
+               OVERLAY (Jumpscare)
+            ============================================================ */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .overlay img {
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+            display: block;
+            animation: zoomIn 0.3s ease;
+        }
+
+        @keyframes zoomIn {
+            0% {
+                transform: scale(0.92);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* ============================================================
+               RESULTS
+            ============================================================ */
+        .result-score {
+            font-size: 4.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #fff, #7fc8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+        }
+
+        .result-grade {
+            font-size: 3rem;
+            font-weight: 800;
+            margin: 10px 0 6px;
+        }
+
+        .result-detail {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .result-detail .item {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .result-detail .item .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .result-detail .item .value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-top: 4px;
+            color: #e8f0ff;
+        }
+
+        .motivation {
+            font-size: 1.1rem;
+            padding: 18px 22px;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 4px solid rgba(0, 180, 255, 0.3);
+            margin: 20px 0 24px;
+            color: #c0d8f8;
+            line-height: 1.6;
+        }
+
+        /* ============================================================
+               CONFETTI
+            ============================================================ */
+        .confetti-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9998;
+            overflow: hidden;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            top: -20px;
+            animation: confettiFall linear forwards;
+            opacity: 0.9;
+            border-radius: 2px;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(0) rotate(0deg) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(110vh) rotate(720deg) scale(0.3);
+                opacity: 0;
+            }
+        }
+
+        /* ============================================================
+               LOADING SPINNER
+            ============================================================ */
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.06);
+            border-top: 3px solid #00b4ff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            padding: 30px 0;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+        }
+
+        /* ============================================================
+               RESPONSIVE TWEAKS
+            ============================================================ */
+        @media (max-width: 400px) {
+            .glass {
+                padding: 18px 12px;
+            }
+            .title {
+                font-size: 1.4rem;
+            }
+            .btn {
+                padding: 12px 18px;
+                font-size: 0.85rem;
+            }
+            .result-score {
+                font-size: 3rem;
+            }
+            .result-grade {
+                font-size: 2.2rem;
+            }
+            .result-detail {
+                grid-template-columns: 1fr;
+            }
+            .quiz-nav .btn {
+                min-width: 70px;
+                font-size: 0.8rem;
+                padding: 10px 12px;
+            }
+            .opt {
+                padding: 10px 12px;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* ============================================================
+               HISTORY / ADMIN PANEL (sederhana)
+            ============================================================ */
+        .admin-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 40px;
+            padding: 8px 16px;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: var(--font);
+        }
+
+        .admin-toggle:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .admin-panel {
+            position: fixed;
+            inset: 0;
+            z-index: 9997;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(18px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .admin-panel.open {
+            display: flex;
+        }
+
+        .admin-panel .glass {
+            max-width: 1000px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .admin-panel table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            margin-top: 16px;
+        }
+
+        .admin-panel th {
+            text-align: left;
+            padding: 10px 8px;
+            color: rgba(255, 255, 255, 0.4);
+            font-weight: 500;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .admin-panel td {
+            padding: 10px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            color: #d0d8ec;
+            vertical-align: top;
+        }
+
+        .admin-panel .close-admin {
+            position: sticky;
+            top: 0;
+            float: right;
+            background: rgba(255, 255, 255, 0.04);
+            border: none;
+            color: #fff;
+            font-size: 1.6rem;
+            cursor: pointer;
+            padding: 4px 14px;
+            border-radius: 40px;
+            transition: var(--transition);
+            line-height: 1;
+        }
+
+        .admin-panel .close-admin:hover {
+            background: rgba(255, 80, 80, 0.15);
+        }
+
+        /* ============================================================
+               FIREBASE CONFIG CARD (di dalam admin)
+            ============================================================ */
+        .config-box {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: var(--radius-sm);
+            padding: 16px 18px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .config-box textarea {
+            width: 100%;
+            font-family: 'Courier New', monospace;
+            font-size: 0.75rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 10px;
+            color: #b0c8f0;
+            padding: 12px;
+            resize: vertical;
+            min-height: 120px;
+            outline: none;
+        }
+
+        .config-box textarea:focus {
+            border-color: rgba(0, 180, 255, 0.2);
+        }
+
+        .config-box .btn {
+            margin-top: 10px;
+            padding: 8px 20px;
+            font-size: 0.8rem;
+        }
+
+        /* ============================================================
+               AUDIO HINT (hidden)
+            ============================================================ */
+        .audio-hint {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+    MAIN GLASS CONTAINER
+    ============================================================ -->
+    <div class="glass" id="appContainer">
+
+        <!-- ==========================================================
+        PAGE 1 — FORM DATA DIRI
+        ========================================================== -->
+        <div id="pageForm" class="fade-enter">
+            <div style="text-align:center; margin-bottom:8px;">
+                <span style="font-size:0.7rem; letter-spacing:3px; color:rgba(255,255,255,0.15);">✦</span>
+            </div>
+            <h1 class="title" style="text-align:center;">Game Quiz</h1>
+            <p style="text-align:center; font-size:1.2rem; font-weight:300; color:rgba(255,255,255,0.4); margin-top:-2px; letter-spacing:1px;">
+                by: <span style="color:rgba(255,255,255,0.7);">Arul Gantenk</span>
+            </p>
+            <div class="subtitle" style="text-align:center; border-left:none; padding-left:0; margin-top:6px;">
+                « Mohon isi data diri terlebih dahulu. Data akan dikirim kepada pembuat quiz. »
+            </div>
+
+            <form id="formData" autocomplete="off">
+                <div class="form-group">
+                    <label>Nama <span class="required">*</span></label>
+                    <input type="text" class="form-control" id="fNama" placeholder="Nama lengkap" required />
+                </div>
+                <div class="form-group">
+                    <label>Umur <span class="required">*</span></label>
+                    <input type="number" class="form-control" id="fUmur" placeholder="Usia" min="1" max="120" required />
+                </div>
+                <div class="form-group">
+                    <label>Kelas <span class="required">*</span></label>
+                    <input type="text" class="form-control" id="fKelas" placeholder="Kelas (contoh: 3 SD)" required />
+                </div>
+                <div class="form-group">
+                    <label>Sekolah <span class="required">*</span></label>
+                    <input type="text" class="form-control" id="fSekolah" placeholder="Nama sekolah" required />
+                </div>
+                <div class="form-group">
+                    <label>Asal <span class="required">*</span></label>
+                    <input type="text" class="form-control" id="fAsal" placeholder="Kota / daerah asal" required />
+                </div>
+
+                <button type="submit" class="btn btn-glow" id="btnNextForm" disabled style="width:100%; margin-top:10px;">
+                    Next →
+                </button>
+            </form>
+
+            <div class="credit">Vantara · 第七层</div>
+        </div>
+
+        <!-- ==========================================================
+        PAGE 2 — QUIZ
+        ========================================================== -->
+        <div id="pageQuiz" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px 12px;">
+                <span style="font-weight:300; color:rgba(255,255,255,0.3); font-size:0.8rem;" id="quizCounter">1 / 55</span>
+                <span style="font-weight:300; color:rgba(255,255,255,0.3); font-size:0.8rem;" id="quizPercent">0%</span>
+            </div>
+            <div class="progress-wrap">
+                <div class="progress-bar" id="quizProgress" style="width:0%;"></div>
+            </div>
+
+            <div id="questionContainer">
+                <!-- diisi JS -->
+            </div>
+
+            <div class="quiz-nav">
+                <button class="btn btn-secondary" id="btnPrev">← Prev</button>
+                <button class="btn btn-glow" id="btnNext">Next →</button>
+                <button class="btn btn-success hidden" id="btnSubmit">Kirim ✦</button>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+        PAGE 3 — HASIL
+        ========================================================== -->
+        <div id="pageResult" class="hidden">
+            <div style="text-align:center;">
+                <div class="result-score" id="resultScore">0 / 0</div>
+                <div class="result-grade" id="resultGrade">—</div>
+                <div style="color:rgba(255,255,255,0.3); font-size:0.85rem; margin-top:4px;" id="resultPercent">0%</div>
+            </div>
+
+            <div class="result-detail">
+                <div class="item"><div class="label">Nama</div><div class="value" id="rNama">—</div></div>
+                <div class="item"><div class="label">Umur</div><div class="value" id="rUmur">—</div></div>
+                <div class="item"><div class="label">Kelas</div><div class="value" id="rKelas">—</div></div>
+                <div class="item"><div class="label">Sekolah</div><div class="value" id="rSekolah">—</div></div>
+                <div class="item"><div class="label">Asal</div><div class="value" id="rAsal">—</div></div>
+                <div class="item"><div class="label">Waktu</div><div class="value" id="rWaktu">—</div></div>
+            </div>
+
+            <div class="motivation" id="resultMotivation">Terima kasih telah mengerjakan!</div>
+
+            <button class="btn btn-secondary" id="btnReset" style="width:100%;">↻ Kembali ke Awal</button>
+            <div class="credit" style="margin-top:16px;">Data tersimpan di database.</div>
+        </div>
+
+    </div>
+
+    <!-- ============================================================
+    OVERLAY JUMPSCARES
+    ============================================================ -->
+    <div class="overlay" id="overlay">
+        <img id="overlayImage" src="" alt="jumpscare" />
+        <audio id="overlayAudio" preload="auto"></audio>
+    </div>
+
+    <!-- ============================================================
+    CONFETTI CONTAINER
+    ============================================================ -->
+    <div class="confetti-container" id="confettiBox"></div>
+
+    <!-- ============================================================
+    ADMIN TOGGLE + PANEL
+    ============================================================ -->
+    <button class="admin-toggle" id="adminToggle">⚙ Admin</button>
+
+    <div class="admin-panel" id="adminPanel">
+        <div class="glass">
+            <button class="close-admin" id="adminClose">✕</button>
+            <h2 style="font-weight:300; margin-bottom:12px; font-size:1.5rem;">📊 Riwayat Peserta</h2>
+
+            <div class="config-box">
+                <label style="font-size:0.75rem; color:rgba(255,255,255,0.3); display:block; margin-bottom:6px;">
+                    🔧 Konfigurasi Firebase (edit URL database)
+                </label>
+                <textarea id="firebaseConfigArea">{
+            "apiKey": "AIzaSyDemoKey",
+            "authDomain": "quiz-app.firebaseapp.com",
+            "databaseURL": "https://quiz-app-default-rtdb.firebaseio.com",
+            "projectId": "quiz-app",
+            "storageBucket": "quiz-app.appspot.com",
+            "messagingSenderId": "123456789",
+            "appId": "1:123456789:web:abcdef"
+        }</textarea>
+                <button class="btn btn-secondary" id="btnSaveConfig" style="padding:8px 20px; font-size:0.8rem;">💾 Simpan Konfigurasi</button>
+                <button class="btn btn-secondary" id="btnLoadHistory" style="padding:8px 20px; font-size:0.8rem; margin-left:8px;">📥 Muat Riwayat</button>
+            </div>
+
+            <div id="historyContainer">
+                <div style="text-align:center; color:rgba(255,255,255,0.2); padding:30px 0; font-size:0.9rem;">
+                    Klik « Muat Riwayat » untuk melihat data.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    AUDIO EFEK (tersembunyi)
+    ============================================================ -->
+    <audio id="sfxClick" preload="auto" src="data:audio/wav;base64,U3R1ZmZUdXJyAAAAAAD//w=="></audio>
+    <audio id="sfxCorrect" preload="auto" src="data:audio/wav;base64,U3R1ZmZUdXJyAAAAAAD//w=="></audio>
+    <audio id="sfxWrong" preload="auto" src="data:audio/wav;base64,U3R1ZmZUdXJyAAAAAAD//w=="></audio>
+    <audio id="sfxFinish" preload="auto" src="data:audio/wav;base64,U3R1ZmZUdXJyAAAAAAD//w=="></audio>
+    <audio id="sfxCountdown" preload="auto" src="data:audio/wav;base64,U3R1ZmZUdXJyAAAAAAD//w=="></audio>
+
+    <!-- ============================================================
+    JAVASCRIPT — SEMUA LOGIKA
+    ============================================================ -->
+    <script>
+        (function() {
+            'use strict';
+
+            // ==========================================================
+            // 1. DATA SOAL (50 MCQ + 5 ESSAY = 55)
+            // ==========================================================
+            const SUBJECTS = ['Matematika', 'Bahasa Inggris', 'IPA', 'IPS', 'PJOK'];
+
+            const MCQ_DATA = {
+                Matematika: [
+                    { q: '1 + 1 = ?', opts: ['1', '2', '3', '0'], ans: 1 },
+                    { q: '2 + 3 = ?', opts: ['4', '5', '6', '7'], ans: 1 },
+                    { q: '5 × 2 = ?', opts: ['7', '8', '9', '10'], ans: 3 },
+                    { q: '10 ÷ 2 = ?', opts: ['2', '4', '5', '6'], ans: 2 },
+                    { q: '7 − 3 = ?', opts: ['3', '4', '5', '6'], ans: 1 },
+                    { q: 'Angka terbesar dari 3, 7, 2', opts: ['2', '3', '7', '5'], ans: 2 },
+                    { q: 'Angka terkecil dari 8, 4, 9', opts: ['4', '8', '9', '6'], ans: 0 },
+                    { q: '3 + 4 = ?', opts: ['5', '6', '7', '8'], ans: 2 },
+                    { q: '6 − 2 = ?', opts: ['2', '3', '4', '5'], ans: 2 },
+                    { q: '2 × 4 = ?', opts: ['6', '7', '8', '9'], ans: 2 }
+                ],
+                'Bahasa Inggris': [
+                    { q: 'Cat artinya ...', opts: ['Kucing', 'Anjing', 'Burung', 'Ikan'], ans: 0 },
+                    { q: 'Dog artinya ...', opts: ['Kucing', 'Anjing', 'Burung', 'Ikan'], ans: 1 },
+                    { q: 'Eat artinya ...', opts: ['Minum', 'Tidur', 'Makan', 'Lari'], ans: 2 },
+                    { q: 'Drink artinya ...', opts: ['Makan', 'Minum', 'Tidur', 'Lari'], ans: 1 },
+                    { q: '"I am" artinya ...', opts: ['Saya adalah', 'Kamu adalah', 'Mereka adalah', 'Kita adalah'],
+                    ans: 0 },
+                    { q: '"You are" artinya ...', opts: ['Saya adalah', 'Kamu adalah', 'Dia adalah', 'Kita adalah'],
+                        ans: 1 },
+                    { q: '"She" artinya ...', opts: ['Dia (laki)', 'Dia (perempuan)', 'Kamu', 'Kita'], ans: 1 },
+                    { q: '"And" artinya ...', opts: ['Atau', 'Dan', 'Tapi', 'Karena'], ans: 1 },
+                    { q: '"But" artinya ...', opts: ['Dan', 'Atau', 'Tapi', 'Karena'], ans: 2 },
+                    { q: '"Because" artinya ...', opts: ['Dan', 'Atau', 'Tapi', 'Karena'], ans: 3 }
+                ],
+                IPA: [
+                    { q: 'Matahari adalah ...', opts: ['Bintang', 'Planet', 'Bulan', 'Asteroid'], ans: 0 },
+                    { q: 'Air berwarna ...', opts: ['Merah', 'Biru', 'Bening', 'Hijau'], ans: 2 },
+                    { q: 'Tumbuhan membutuhkan ...', opts: ['Air', 'Sinar matahari', 'Tanah', 'Semua benar'], ans: 3 },
+                    { q: 'Hewan yang bisa terbang ...', opts: ['Ikan', 'Burung', 'Kucing', 'Ular'], ans: 1 },
+                    { q: 'Planet bumi berbentuk ...', opts: ['Datar', 'Bulat', 'Kotak', 'Segitiga'], ans: 1 },
+                    { q: 'Fotosintesis terjadi di ...', opts: ['Akar', 'Batang', 'Daun', 'Bunga'], ans: 2 },
+                    { q: 'Jantung adalah organ ...', opts: ['Pencernaan', 'Pernapasan', 'Peredaran darah', 'Gerak'],
+                        ans: 2 },
+                    { q: 'Tulang manusia jumlahnya sekitar ...', opts: ['106', '206', '306', '406'], ans: 1 },
+                    { q: 'Air mendidih pada suhu ...', opts: ['50°C', '75°C', '100°C', '125°C'], ans: 2 },
+                    { q: 'Energi matahari disebut ...', opts: ['Energi angin', 'Energi surya', 'Energi air',
+                            'Energi tanah'
+                        ], ans: 1 }
+                ],
+                IPS: [
+                    { q: 'Dampak bermain HP terlalu lama ...', opts: ['Mata sehat', 'Mata rusak', 'Tubuh kuat',
+                            'Pintar'
+                        ], ans: 1 },
+                    { q: 'Gotong royong adalah ...', opts: ['Bekerja sendiri', 'Bekerja bersama', 'Bermalas-malasan',
+                            'Membuang waktu'
+                        ], ans: 1 },
+                    { q: 'Tetangga adalah ...', opts: ['Orang jauh', 'Orang di sekitar', 'Orang asing',
+                            'Orang tua'
+                        ], ans: 1 },
+                    { q: 'Sekolah adalah tempat ...', opts: ['Bermain', 'Belajar', 'Makan', 'Tidur'], ans: 1 },
+                    { q: 'Rumah adalah tempat ...', opts: ['Bekerja', 'Tinggal', 'Belajar', 'Bermain'], ans: 1 },
+                    { q: 'Indonesia adalah negara ...', opts: ['Benua', 'Kepulauan', 'Gunung', 'Laut'], ans: 1 },
+                    { q: 'Bendera Indonesia berwarna ...', opts: ['Merah putih', 'Merah biru', 'Kuning merah',
+                            'Putih biru'
+                        ], ans: 0 },
+                    { q: 'Pancasila adalah ...', opts: ['Lagu', 'Dasar negara', 'Makanan', 'Pakaian'], ans: 1 },
+                    { q: 'Lingkungan harus ...', opts: ['Dirusak', 'Dijaga', 'Dibiarkan', 'Dilupakan'], ans: 1 },
+                    { q: 'Hak anak adalah ...', opts: ['Bekerja', 'Mendapat pendidikan', 'Mengemudi', 'Menikah'],
+                        ans: 1 }
+                ],
+                PJOK: [
+                    { q: 'Renang adalah olahraga ...', opts: ['Air', 'Darat', 'Udara', 'Gunung'], ans: 0 },
+                    { q: 'Basket menggunakan ...', opts: ['Raket', 'Bola', 'Kayu', 'Net'], ans: 1 },
+                    { q: 'Badminton menggunakan ...', opts: ['Raket', 'Bola', 'Kayu', 'Net'], ans: 0 },
+                    { q: 'Silat adalah bela diri ...', opts: ['China', 'Jepang', 'Indonesia', 'Korea'], ans: 2 },
+                    { q: 'Lari membuat ...', opts: ['Sehat', 'Sakit', 'Lelah', 'Tidur'], ans: 0 },
+                    { q: 'Push Up melatih ...', opts: ['Kaki', 'Lengan', 'Perut', 'Punggung'], ans: 1 },
+                    { q: 'Sit Up melatih ...', opts: ['Kaki', 'Lengan', 'Perut', 'Punggung'], ans: 2 },
+                    { q: 'Pemanasan dilakukan ...', opts: ['Sesudah olahraga', 'Sebelum olahraga', 'Saat tidur',
+                            'Saat makan'
+                        ], ans: 1 },
+                    { q: 'Pendinginan dilakukan ...', opts: ['Sesudah olahraga', 'Sebelum olahraga', 'Saat tidur',
+                            'Saat makan'
+                        ], ans: 0 },
+                    { q: 'Hidup sehat dengan ...', opts: ['Olahraga teratur', 'Makan berlebihan', 'Tidur terus',
+                            'Minum soda'
+                        ], ans: 0 }
+                ]
+            };
+
+            // Essay per subject (1 each)
+            const ESSAY_DATA = {
+                Matematika: 'Sebutkan 3 bilangan genap!',
+                'Bahasa Inggris': 'Sebutkan 3 kata sapaan dalam bahasa Inggris!',
+                IPA: 'Sebutkan 3 bagian tubuh manusia!',
+                IPS: 'Sebutkan 3 alat transportasi!',
+                PJOK: 'Sebutkan 3 jenis olahraga!'
+            };
+
+            // ==========================================================
+            // 2. BUILD FULL QUESTION LIST
+            // ==========================================================
+            let fullQuestions = [];
+
+            SUBJECTS.forEach(sub => {
+                const mcqs = MCQ_DATA[sub] || [];
+                mcqs.forEach((item, idx) => {
+                    fullQuestions.push({
+                        id: 'q_' + sub + '_' + idx,
+                        subject: sub,
+                        type: 'mcq',
+                        question: item.q,
+                        options: item.opts.slice(),
+                        answer: item.ans,
+                        userAnswer: null // index
+                    });
+                });
+                // essay
+                fullQuestions.push({
+                    id: 'essay_' + sub,
+                    subject: sub,
+                    type: 'essay',
+                    question: ESSAY_DATA[sub] || 'Jawablah dengan singkat!',
+                    options: [],
+                    answer: null,
+                    userAnswer: '' // string
+                });
+            });
+
+            // ==========================================================
+            // 3. SHUFFLE (Fisher–Yates)
+            // ==========================================================
+            function shuffle(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            // Shuffle question order
+            shuffle(fullQuestions);
+
+            // For each MCQ, shuffle options and track correct index
+            fullQuestions.forEach(q => {
+                if (q.type === 'mcq') {
+                    const origOpts = q.options.slice();
+                    const correctText = origOpts[q.answer];
+                    const shuffled = shuffle(origOpts.slice());
+                    q.options = shuffled;
+                    q.answer = shuffled.indexOf(correctText);
+                }
+            });
+
+            // ==========================================================
+            // 4. STATE
+            // ==========================================================
+            const state = {
+                currentIndex: 0,
+                userData: null, // {nama, umur, kelas, sekolah, asal}
+                startTime: null,
+                endTime: null,
+                submitted: false,
+                quizData: fullQuestions, // already shuffled
+                historyData: []
+            };
+
+            // ==========================================================
+            // 5. DOM REFS
+            // ==========================================================
+            const $ = id => document.getElementById(id);
+            const pageForm = $('pageForm');
+            const pageQuiz = $('pageQuiz');
+            const pageResult = $('pageResult');
+            const overlay = $('overlay');
+            const overlayImg = $('overlayImage');
+            const overlayAudio = $('overlayAudio');
+
+            const fNama = $('fNama');
+            const fUmur = $('fUmur');
+            const fKelas = $('fKelas');
+            const fSekolah = $('fSekolah');
+            const fAsal = $('fAsal');
+            const btnNextForm = $('btnNextForm');
+            const formData = $('formData');
+
+            const quizCounter = $('quizCounter');
+            const quizPercent = $('quizPercent');
+            const quizProgress = $('quizProgress');
+            const questionContainer = $('questionContainer');
+            const btnPrev = $('btnPrev');
+            const btnNext = $('btnNext');
+            const btnSubmit = $('btnSubmit');
+
+            const resultScore = $('resultScore');
+            const resultGrade = $('resultGrade');
+            const resultPercent = $('resultPercent');
+            const rNama = $('rNama');
+            const rUmur = $('rUmur');
+            const rKelas = $('rKelas');
+            const rSekolah = $('rSekolah');
+            const rAsal = $('rAsal');
+            const rWaktu = $('rWaktu');
+            const resultMotivation = $('resultMotivation');
+            const btnReset = $('btnReset');
+
+            const confettiBox = $('confettiBox');
+
+            // Admin
+            const adminToggle = $('adminToggle');
+            const adminPanel = $('adminPanel');
+            const adminClose = $('adminClose');
+            const historyContainer = $('historyContainer');
+            const firebaseConfigArea = $('firebaseConfigArea');
+            const btnSaveConfig = $('btnSaveConfig');
+            const btnLoadHistory = $('btnLoadHistory');
+
+            // Audio effects
+            const sfxClick = $('sfxClick');
+            const sfxCorrect = $('sfxCorrect');
+            const sfxWrong = $('sfxWrong');
+            const sfxFinish = $('sfxFinish');
+            const sfxCountdown = $('sfxCountdown');
+
+            // ==========================================================
+            // 6. FIREBASE HELPERS
+            // ==========================================================
+            let firebaseApp = null;
+            let firebaseDb = null;
+            let dbConfigured = false;
+
+            function getFirebaseConfig() {
+                try {
+                    const raw = firebaseConfigArea.value.trim();
+                    const cfg = JSON.parse(raw);
+                    if (!cfg.databaseURL) throw new Error('databaseURL required');
+                    return cfg;
+                } catch (e) {
+                    console.warn('Config parse error:', e);
+                    return null;
+                }
+            }
+
+            function initFirebase() {
+                try {
+                    const cfg = getFirebaseConfig();
+                    if (!cfg) return false;
+                    if (firebaseApp) {
+                        try { firebaseApp.delete(); } catch (_) {}
+                        firebaseApp = null;
+                        firebaseDb = null;
+                    }
+                    firebaseApp = firebase.initializeApp(cfg, 'quizApp_' + Date.now());
+                    firebaseDb = firebase.database(firebaseApp);
+                    dbConfigured = true;
+                    return true;
+                } catch (e) {
+                    console.warn('Firebase init error:', e);
+                    dbConfigured = false;
+                    return false;
+                }
+            }
+
+            function saveResultToDB(data) {
+                if (!dbConfigured || !firebaseDb) {
+                    console.warn('Firebase not configured, saving to localStorage fallback');
+                    saveToLocalHistory(data);
+                    return;
+                }
+                try {
+                    const ref = firebaseDb.ref('quiz_results');
+                    const newRef = ref.push();
+                    newRef.set(data).catch(err => {
+                        console.warn('Firebase save failed, fallback to localStorage', err);
+                        saveToLocalHistory(data);
+                    });
+                } catch (e) {
+                    console.warn('Firebase save error, fallback to localStorage', e);
+                    saveToLocalHistory(data);
+                }
+            }
+
+            function saveToLocalHistory(data) {
+                let history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+                history.push(data);
+                localStorage.setItem('quizHistory', JSON.stringify(history));
+            }
+
+            function loadHistoryFromDB(callback) {
+                const local = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+                if (!dbConfigured || !firebaseDb) {
+                    callback(local);
+                    return;
+                }
+                try {
+                    const ref = firebaseDb.ref('quiz_results');
+                    ref.once('value').then(snap => {
+                        const val = snap.val();
+                        if (val) {
+                            const arr = Object.values(val);
+                            callback(arr);
+                        } else {
+                            callback(local);
+                        }
+                    }).catch(() => {
+                        callback(local);
+                    });
+                } catch (e) {
+                    callback(local);
+                }
+            }
+
+            // ==========================================================
+            // 7. FORM LOGIC
+            // ==========================================================
+            function checkForm() {
+                const nama = fNama.value.trim();
+                const umur = fUmur.value.trim();
+                const kelas = fKelas.value.trim();
+                const sekolah = fSekolah.value.trim();
+                const asal = fAsal.value.trim();
+                const valid = nama && umur && kelas && sekolah && asal;
+                btnNextForm.disabled = !valid;
+                return valid;
+            }
+
+            [fNama, fUmur, fKelas, fSekolah, fAsal].forEach(el => {
+                el.addEventListener('input', checkForm);
+                el.addEventListener('change', checkForm);
+            });
+            checkForm();
+
+            formData.addEventListener('submit', function(e) {
+                e.preventDefault();
+                if (!checkForm()) return;
+                // play click
+                playSfx(sfxClick);
+                // store data
+                state.userData = {
+                    nama: fNama.value.trim(),
+                    umur: fUmur.value.trim(),
+                    kelas: fKelas.value.trim(),
+                    sekolah: fSekolah.value.trim(),
+                    asal: fAsal.value.trim()
+                };
+                state.startTime = new Date();
+                // show jumpscare 1
+                showJumpscare(
+                    'https://files.catbox.moe/uvjjn1.jpg',
+                    'https://files.catbox.moe/0a4by0.mp3',
+                    function() {
+                        // after jumpscare, start quiz
+                        state.currentIndex = 0;
+                        renderQuestion();
+                        pageForm.classList.add('hidden');
+                        pageQuiz.classList.remove('hidden');
+                        pageQuiz.classList.add('fade-enter');
+                        // set submit visibility
+                        btnSubmit.classList.add('hidden');
+                        btnNext.classList.remove('hidden');
+                        // reset timer
+                        state.startTime = new Date();
+                    }
+                );
+            });
+
+            // ==========================================================
+            // 8. JUMBSCARE SYSTEM
+            // ==========================================================
+            let jumpscareTimer = null;
+
+            function showJumpscare(imgSrc, audioSrc, onDone) {
+                overlayImg.src = imgSrc;
+                overlayAudio.src = audioSrc;
+                overlay.classList.add('active');
+                // play audio
+                overlayAudio.load();
+                overlayAudio.play().catch(() => {});
+                // lock scroll
+                document.body.style.overflow = 'hidden';
+                // clear any existing timer
+                if (jumpscareTimer) clearTimeout(jumpscareTimer);
+                jumpscareTimer = setTimeout(function() {
+                    // fade out
+                    overlay.classList.remove('active');
+                    overlayAudio.pause();
+                    overlayAudio.currentTime = 0;
+                    document.body.style.overflow = '';
+                    if (onDone) onDone();
+                    jumpscareTimer = null;
+                }, 3000);
+            }
+
+            // ==========================================================
+            // 9. RENDER QUESTION
+            // ==========================================================
+            function renderQuestion() {
+                const idx = state.currentIndex;
+                const total = state.quizData.length;
+                const q = state.quizData[idx];
+                if (!q) return;
+
+                // update meta
+                quizCounter.textContent = (idx + 1) + ' / ' + total;
+                const pct = Math.round(((idx + 1) / total) * 100);
+                quizPercent.textContent = pct + '%';
+                quizProgress.style.width = pct + '%';
+
+                // build HTML
+                let html = '';
+                html += '<div class="slide-in">';
+                html +=
+                    '<div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:1.5px; color:rgba(255,255,255,0.2); margin-bottom:6px;">' +
+                    q.subject + '</div>';
+                html += '<div style="font-size:1.15rem; font-weight:500; margin-bottom:14px; line-height:1.5;">' +
+                    q.question + '</div>';
+
+                if (q.type === 'mcq') {
+                    html += '<div class="options-grid" id="optionsGrid">';
+                    const letters = ['A', 'B', 'C', 'D'];
+                    q.options.forEach((opt, oi) => {
+                        const sel = (q.userAnswer === oi) ? 'selected' : '';
+                        html += '<div class="opt ' + sel + '" data-optidx="' + oi + '">';
+                        html += '<span class="letter">' + letters[oi] + '</span>';
+                        html += '<span class="opt-text">' + opt + '</span>';
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                } else {
+                    // essay
+                    const val = q.userAnswer || '';
+                    html += '<textarea class="essay-area" id="essayInput" placeholder="Tulis jawaban di sini...">' +
+                        val + '</textarea>';
+                }
+
+                html += '</div>';
+                questionContainer.innerHTML = html;
+
+                // attach events for MCQ
+                if (q.type === 'mcq') {
+                    document.querySelectorAll('.opt').forEach(el => {
+                        el.addEventListener('click', function() {
+                            const idx2 = parseInt(this.dataset.optidx);
+                            selectOption(idx2);
+                        });
+                    });
+                } else {
+                    // essay input
+                    const ea = document.getElementById('essayInput');
+                    if (ea) {
+                        ea.addEventListener('input', function() {
+                            q.userAnswer = this.value;
+                            updateNavButtons();
+                        });
+                    }
+                }
+
+                // update nav buttons
+                updateNavButtons();
+
+                // scroll to top of card
+                document.getElementById('appContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            function selectOption(optIdx) {
+                const q = state.quizData[state.currentIndex];
+                if (!q || q.type !== 'mcq') return;
+                q.userAnswer = optIdx;
+                // re-render to show selected
+                renderQuestion();
+                // play click
+                playSfx(sfxClick);
+                // auto advance? no, user must click next
+                updateNavButtons();
+            }
+
+            function updateNavButtons() {
+                const idx = state.currentIndex;
+                const total = state.quizData.length;
+                const q = state.quizData[idx];
+                let answered = false;
+                if (q.type === 'mcq') {
+                    answered = (q.userAnswer !== null && q.userAnswer !== undefined);
+                } else {
+                    answered = (q.userAnswer && q.userAnswer.trim().length > 0);
+                }
+
+                btnPrev.disabled = (idx === 0);
+
+                if (idx === total - 1) {
+                    // last question
+                    btnNext.classList.add('hidden');
+                    btnSubmit.classList.remove('hidden');
+                    btnSubmit.disabled = !answered;
+                } else {
+                    btnNext.classList.remove('hidden');
+                    btnSubmit.classList.add('hidden');
+                    btnNext.disabled = !answered;
+                }
+
+                // also enable/disable submit based on answered
+                if (idx === total - 1) {
+                    btnSubmit.disabled = !answered;
+                }
+            }
+
+            // ==========================================================
+            // 10. NAVIGATION
+            // ==========================================================
+            btnPrev.addEventListener('click', function() {
+                if (state.currentIndex > 0) {
+                    playSfx(sfxClick);
+                    state.currentIndex--;
+                    renderQuestion();
+                }
+            });
+
+            btnNext.addEventListener('click', function() {
+                const idx = state.currentIndex;
+                const total = state.quizData.length;
+                const q = state.quizData[idx];
+                let answered = false;
+                if (q.type === 'mcq') {
+                    answered = (q.userAnswer !== null && q.userAnswer !== undefined);
+                } else {
+                    answered = (q.userAnswer && q.userAnswer.trim().length > 0);
+                }
+                if (!answered) return;
+
+                if (idx < total - 1) {
+                    playSfx(sfxClick);
+                    state.currentIndex++;
+                    renderQuestion();
+                }
+            });
+
+            btnSubmit.addEventListener('click', function() {
+                // check if all answered
+                const allAnswered = state.quizData.every(q => {
+                    if (q.type === 'mcq') return (q.userAnswer !== null && q.userAnswer !== undefined);
+                    else return (q.userAnswer && q.userAnswer.trim().length > 0);
+                });
+                if (!allAnswered) {
+                    // find first unanswered and go there
+                    for (let i = 0; i < state.quizData.length; i++) {
+                        const q = state.quizData[i];
+                        let answered = false;
+                        if (q.type === 'mcq') answered = (q.userAnswer !== null && q.userAnswer !== undefined);
+                        else answered = (q.userAnswer && q.userAnswer.trim().length > 0);
+                        if (!answered) {
+                            state.currentIndex = i;
+                            renderQuestion();
+                            return;
+                        }
+                    }
+                    return;
+                }
+
+                // All answered, calculate and submit
+                playSfx(sfxClick);
+                submitQuiz();
+            });
+
+            // ==========================================================
+            // 11. SUBMIT & RESULT
+            // ==========================================================
+            function submitQuiz() {
+                if (state.submitted) return;
+                state.submitted = true;
+                state.endTime = new Date();
+
+                // calculate score
+                let correct = 0;
+                let totalMcq = 0;
+                state.quizData.forEach(q => {
+                    if (q.type === 'mcq') {
+                        totalMcq++;
+                        if (q.userAnswer === q.answer) correct++;
+                    }
+                    // essays are not auto-graded, we store them
+                });
+
+                const total = totalMcq; // only MCQ count for grade
+                const score = correct;
+                const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+
+                // grade
+                let grade = 'E';
+                if (pct >= 90) grade = 'A+';
+                else if (pct >= 80) grade = 'A';
+                else if (pct >= 70) grade = 'B';
+                else if (pct >= 60) grade = 'C';
+                else if (pct >= 50) grade = 'D';
+                else grade = 'E';
+
+                // motivation
+                let mot = '';
+                if (pct >= 90) mot =
+                    '🌟 Luar biasa! Kamu benar-benar hebat! Pertahankan semangat belajarmu!';
+                else if (pct >= 80) mot =
+                    '🎉 Bagus sekali! Kamu pintar! Teruslah belajar dan berlatih!';
+                else if (pct >= 70) mot =
+                    '💪 Kerja bagus! Kamu sudah cukup baik, tapi masih bisa lebih baik lagi!';
+                else if (pct >= 60) mot =
+                    '📖 Kamu sudah berusaha, tapi coba lebih giat belajar ya!';
+                else if (pct >= 50) mot =
+                    '🤗 Jangan menyerah! Belajar lagi, kamu pasti bisa!';
+                else mot = '💪 Terus berusaha! Belajar dengan giat, masa depanmu cerah!';
+
+                // build result object
+                const user = state.userData || { nama: '—', umur: '—', kelas: '—', sekolah: '—', asal: '—' };
+                const durasi = state.startTime ? Math.round((state.endTime - state.startTime) / 1000) : 0;
+                const mins = Math.floor(durasi / 60);
+                const secs = durasi % 60;
+
+                const resultData = {
+                    nama: user.nama,
+                    umur: user.umur,
+                    kelas: user.kelas,
+                    sekolah: user.sekolah,
+                    asal: user.asal,
+                    score: score,
+                    total: total,
+                    percent: pct,
+                    grade: grade,
+                    durasi: mins + 'm ' + secs + 's',
+                    waktu: new Date().toLocaleString('id-ID'),
+                    answers: state.quizData.map(q => ({
+                        question: q.question,
+                        type: q.type,
+                        userAnswer: q.type === 'mcq' ? (q.options[q.userAnswer] || '-') : (q.userAnswer || '-'),
+                        correct: q.type === 'mcq' ? (q.userAnswer === q.answer ? '✓' : '✗') : '—'
+                    }))
+                };
+
+                // save to DB
+                saveResultToDB(resultData);
+
+                // show result page
+                showResultPage(resultData);
+
+                // jumpscare 2 after showing result? No, user said jumpscare kedua after submit, then result
+                // Actually: "Saat tombol Kirim ditekan: 1. Hitung nilai. 2. Simpan semua jawaban. 3. Simpan data diri. 4. Baru tampilkan jumpscare kedua."
+                // So jumpscare 2 comes BEFORE result page.
+                // But we already calculated and saved. Now show jumpscare 2, then result.
+                showJumpscare(
+                    'https://files.catbox.moe/rrz2ry.jpg',
+                    'https://files.catbox.moe/amhz77.mp3',
+                    function() {
+                        // after jumpscare, show result
+                        showResultPage(resultData);
+                        if (pct >= 80) launchConfetti();
+                    }
+                );
+            }
+
+            function showResultPage(data) {
+                pageQuiz.classList.add('hidden');
+                pageResult.classList.remove('hidden');
+                pageResult.classList.add('fade-enter');
+
+                resultScore.textContent = data.score + ' / ' + data.total;
+                resultGrade.textContent = data.grade;
+                resultPercent.textContent = data.percent + '%';
+                rNama.textContent = data.nama;
+                rUmur.textContent = data.umur;
+                rKelas.textContent = data.kelas;
+                rSekolah.textContent = data.sekolah;
+                rAsal.textContent = data.asal;
+                rWaktu.textContent = data.waktu + ' (' + data.durasi + ')';
+                resultMotivation.textContent = data.percent >= 90 ? '🌟 ' + data.percent +
+                    '% — Luar biasa! Kamu jenius!' :
+                    data.percent >= 80 ? '🎉 ' + data.percent + '% — Bagus sekali!' :
+                    data.percent >= 70 ? '💪 ' + data.percent + '% — Kerja bagus!' :
+                    data.percent >= 60 ? '📖 ' + data.percent + '% — Coba lebih giat!' :
+                    data.percent >= 50 ? '🤗 ' + data.percent + '% — Jangan menyerah!' :
+                    '💪 ' + data.percent + '% — Terus berusaha!';
+
+                playSfx(sfxFinish);
+            }
+
+            // ==========================================================
+            // 12. CONFETTI
+            // ==========================================================
+            function launchConfetti() {
+                const colors = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#54a0ff', '#5f27cd', '#1dd1a1', '#f368e0'];
+                for (let i = 0; i < 120; i++) {
+                    const el = document.createElement('div');
+                    el.className = 'confetti-piece';
+                    el.style.left = Math.random() * 100 + '%';
+                    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    el.style.width = (Math.random() * 8 + 4) + 'px';
+                    el.style.height = (Math.random() * 8 + 4) + 'px';
+                    el.style.animationDuration = (Math.random() * 2.5 + 2) + 's';
+                    el.style.animationDelay = (Math.random() * 1.2) + 's';
+                    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                    confettiBox.appendChild(el);
+                }
+                setTimeout(() => {
+                    confettiBox.innerHTML = '';
+                }, 5000);
+            }
+
+            // ==========================================================
+            // 13. AUDIO EFFECTS (placeholder - actual sounds from base64)
+            // ==========================================================
+            function playSfx(el) {
+                if (!el) return;
+                try {
+                    el.currentTime = 0;
+                    el.play().catch(() => {});
+                } catch (_) {}
+            }
+
+            // override with actual short beep using Web Audio for better compatibility
+            function initAudioEffects() {
+                try {
+                    const ctx = new(window.AudioContext || window.webkitAudioContext)();
+
+                    function beep(freq, dur, vol) {
+                        try {
+                            const osc = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.value = freq || 800;
+                            gain.gain.value = vol || 0.15;
+                            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+                            osc.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc.start();
+                            osc.stop(ctx.currentTime + dur);
+                        } catch (_) {}
+                    }
+
+                    // Override playSfx with actual sounds
+                    const origPlay = playSfx;
+                    playSfx = function(el, type) {
+                        if (el === sfxClick) beep(900, 0.06, 0.10);
+                        else if (el === sfxCorrect) { beep(1200, 0.1, 0.12);
+                            setTimeout(() => beep(1500, 0.1, 0.10), 120); } else if (el === sfxWrong) beep(300, 0.2,
+                            0.12);
+                        else if (el === sfxFinish) { beep(800, 0.08, 0.10);
+                            setTimeout(() => beep(1000, 0.08, 0.10), 100);
+                            setTimeout(() => beep(1200, 0.12, 0.12), 200); } else if (el === sfxCountdown) beep(600, 0.1,
+                            0.08);
+                        else origPlay(el);
+                    };
+                } catch (_) {}
+            }
+            initAudioEffects();
+
+            // ==========================================================
+            // 14. RESET
+            // ==========================================================
+            btnReset.addEventListener('click', function() {
+                // reset state
+                state.currentIndex = 0;
+                state.submitted = false;
+                state.startTime = null;
+                state.endTime = null;
+                // reset answers
+                state.quizData.forEach(q => {
+                    if (q.type === 'mcq') q.userAnswer = null;
+                    else q.userAnswer = '';
+                });
+                // reshuffle questions and options?
+                // keep original order for fairness? we can reshuffle
+                shuffle(state.quizData);
+                // for each MCQ reshuffle options
+                state.quizData.forEach(q => {
+                    if (q.type === 'mcq') {
+                        const origOpts = q.options.slice();
+                        const correctText = origOpts[q.answer];
+                        const shuffled = shuffle(origOpts.slice());
+                        q.options = shuffled;
+                        q.answer = shuffled.indexOf(correctText);
+                        q.userAnswer = null;
+                    } else {
+                        q.userAnswer = '';
+                    }
+                });
+
+                pageResult.classList.add('hidden');
+                pageForm.classList.remove('hidden');
+                pageForm.classList.add('fade-enter');
+                confettiBox.innerHTML = '';
+                // reset form
+                formData.reset();
+                checkForm();
+                // scroll top
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                playSfx(sfxClick);
+            });
+
+            // ==========================================================
+            // 15. ADMIN PANEL
+            // ==========================================================
+            adminToggle.addEventListener('click', function() {
+                adminPanel.classList.toggle('open');
+                if (adminPanel.classList.contains('open')) {
+                    // load history
+                    loadHistoryFromDB(function(data) {
+                        renderHistory(data);
+                    });
+                }
+            });
+
+            adminClose.addEventListener('click', function() {
+                adminPanel.classList.remove('open');
+            });
+
+            adminPanel.addEventListener('click', function(e) {
+                if (e.target === this) adminPanel.classList.remove('open');
+            });
+
+            btnLoadHistory.addEventListener('click', function() {
+                loadHistoryFromDB(function(data) {
+                    renderHistory(data);
+                });
+            });
+
+            btnSaveConfig.addEventListener('click', function() {
+                const ok = initFirebase();
+                if (ok) {
+                    alert('✅ Konfigurasi Firebase disimpan dan terhubung!');
+                } else {
+                    alert('⚠️ Konfigurasi tidak valid. Periksa format JSON dan databaseURL.');
+                }
+            });
+
+            function renderHistory(data) {
+                if (!data || data.length === 0) {
+                    historyContainer.innerHTML =
+                        '<div style="text-align:center;color:rgba(255,255,255,0.2);padding:30px 0;">Belum ada data.</div>';
+                    return;
+                }
+                let html =
+                    '<div style="overflow-x:auto;"><table><thead><tr><th>Nama</th><th>Umur</th><th>Kelas</th><th>Sekolah</th><th>Nilai</th><th>%</th><th>Waktu</th></tr></thead><tbody>';
+                data.slice().reverse().forEach(d => {
+                    html += '<tr><td>' + (d.nama || '—') + '</td><td>' + (d.umur || '—') + '</td><td>' + (d
+                            .kelas || '—') + '</td><td>' + (d.sekolah || '—') + '</td><td>' + (d.score || 0) +
+                        '/' + (d.total || 0) + '</td><td>' + (d.percent || 0) + '%</td><td>' + (d.waktu ||
+                            '—') + '</td></tr>';
+                });
+                html += '</tbody></table></div>';
+                // also show detailed answers if clicked? we'll keep simple
+                historyContainer.innerHTML = html;
+            }
+
+            // ==========================================================
+            // 16. INIT
+            // ==========================================================
+            // try auto-init firebase with default config
+            initFirebase();
+
+            // load history on admin open
+            // preload default config
+            // set default config text
+            const defaultConfig = {
+                apiKey: 'AIzaSyDemoKey',
+                authDomain: 'quiz-app.firebaseapp.com',
+                databaseURL: 'https://quiz-app-default-rtdb.firebaseio.com',
+                projectId: 'quiz-app',
+                storageBucket: 'quiz-app.appspot.com',
+                messagingSenderId: '123456789',
+                appId: '1:123456789:web:abcdef'
+            };
+            firebaseConfigArea.value = JSON.stringify(defaultConfig, null, 2);
+
+            // if local history exists, load it
+            const localHistory = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+            if (localHistory.length > 0) {
+                console.log('Local history loaded:', localHistory.length, 'entries');
+            }
+
+            console.log('🚀 Game Quiz by Arul Gantenk siap!');
+            console.log('📚 Total soal:', state.quizData.length);
+
+            // ==========================================================
+            // 17. EXTRA: Prevent overlay scroll
+            // ==========================================================
+            document.addEventListener('touchmove', function(e) {
+                if (overlay.classList.contains('active')) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            // Keyboard support
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && adminPanel.classList.contains('open')) {
+                    adminPanel.classList.remove('open');
+                }
+                if (e.key === 'ArrowRight' && !pageQuiz.classList.contains('hidden')) {
+                    if (!btnNext.disabled && !btnNext.classList.contains('hidden')) btnNext.click();
+                }
+                if (e.key === 'ArrowLeft' && !pageQuiz.classList.contains('hidden')) {
+                    if (!btnPrev.disabled) btnPrev.click();
+                }
+            });
+
+        })();
+    </script>
+</body>
+</html>
